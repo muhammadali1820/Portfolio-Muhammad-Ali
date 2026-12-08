@@ -98,6 +98,7 @@ const PROJECTS = [
         "Riemannian re-centering across subjects and few-trial calibration for new users.",
         "Replication on datasets that record EOG.",
       ],
+      pipeline: ["Raw EEG (EDF, 64 ch, 160 Hz)","8–30 Hz band-pass + 0–4 s epochs","Subject-level GroupKFold","CSP+LDA · Riemannian · EEGNet","Channel-subset controls","Wilcoxon + Holm, bootstrap CIs"],
       tech: ["Python", "MNE-Python", "pyRiemann", "braindecode", "PyTorch", "scikit-learn", "SciPy", "statsmodels", "Google Colab"],
     },
   },
@@ -167,6 +168,7 @@ const PROJECTS = [
         "Fine-tune CNN backbones and treat scoring as ordinal regression.",
         "Fix the diagnosed OpenCV bottlenecks for Diamond, Wave and Star, and filter scan artifacts.",
       ],
+      pipeline: ["4,299 scanned drawings","Score parsed from filename","Per-shape stratified split","CNN classifier  |  OpenCV facet scorer","QWK + macro F1 vs. expert"],
       tech: ["Python", "TensorFlow / Keras", "EfficientNet", "ResNet50", "OpenCV", "scikit-learn"],
     },
   },
@@ -218,6 +220,7 @@ const PROJECTS = [
         "Many images are frames from the same road videos; a scene-level split would give a fairer estimate.",
         "Experiment 1 changed two settings at once, so their effects cannot be separated.",
       ],
+      pipeline: ["Roboflow dataset (2,771 images)","YOLO-format labels","YOLOv8n / YOLOv8s training","Validation mAP@50, P, R","Real-time inference (T4)"],
       tech: ["Python", "Ultralytics YOLOv8", "PyTorch", "Roboflow", "OpenCV", "Google Colab"],
     },
   },
@@ -249,6 +252,7 @@ const PROJECTS = [
       findings: [],
       limitations: [],
       note: "Code is not public yet; available on request.",
+      pipeline: ["MRI slice","OpenCV preprocessing","CNN classifier","4-class prediction","Flask web interface"],
       tech: ["Python", "TensorFlow", "Keras", "OpenCV", "Flask"],
     },
   },
@@ -266,14 +270,16 @@ const PROJECTS = [
     metric: { value: "77.6%", label: "DistilBERT 3-class sentiment accuracy" },
     cover: { type: "metric" },
     tags: ["DistilBERT", "CNN", "FastAPI", "Streamlit"],
-    links: { code: "https://github.com/muhammadali1820/Multimodal-Product-recommendations-System" },
+    links: { code: "https://github.com/muhammadali1820/Multimodal-Product-recommendations-System", demo: "https://www.linkedin.com/posts/muhammad-ali-software_ai-deeplearning-computervision-ugcPost-7389724039830814720-wX10/" },
     detail: {
-      question: "Can visual and textual signals about a product be combined into one recommendation service?",
+      question: "Can product images and customer reviews be analysed together to produce one recommendation score for e-commerce products?",
       highlights: [
         { value: "99.7%", label: "CNN, shirts vs. casual shoes (~1,500 images)" },
         { value: "77.6%", label: "DistilBERT, 3-class sentiment (~2,000 reviews)" },
       ],
       approach: [
+        "Data: product images from open Kaggle datasets and customer reviews from the Amazon Product Review dataset.",
+        "Preprocessing: text cleaning (lowercasing, stopword removal, lemmatization) and image augmentation (resizing, rotation, colour jitter).",
         "Vision: a 3-layer CNN trained on about 1,500 product images with an 80/20 split.",
         "NLP: DistilBERT fine-tuned for 3-class sentiment, with labels derived from star ratings and a stratified 80/20 split.",
         "A fusion model combines both outputs; scripts cover data checks, preprocessing, training and evaluation (accuracy, F1, precision, recall, confusion matrix).",
@@ -281,8 +287,10 @@ const PROJECTS = [
       ],
       findings: [
         "The image task is simple and binary, so the 99.7% validation accuracy reflects an easy task rather than a hard benchmark.",
+        "Built in four weeks; the main lessons were fine-tuning transformers, combining two modalities and serving models behind an API.",
       ],
       limitations: ["Trained weights and datasets are not in the repository because of their size."],
+      pipeline: ["Product image  +  review text","CNN  |  DistilBERT","Fusion model","Recommendation score","FastAPI → Streamlit dashboard"],
       tech: ["Python", "PyTorch", "Hugging Face Transformers", "DistilBERT", "scikit-learn", "FastAPI", "Streamlit"],
     },
   },
@@ -300,19 +308,27 @@ const PROJECTS = [
     metric: { value: "RAG", label: "FAISS · Sentence Transformers · Gemini" },
     cover: { type: "metric" },
     tags: ["LLM", "RAG", "FAISS", "FastAPI", "React"],
-    links: { code: "https://github.com/muhammadali1820/Travel-rag-chatbot" },
+    links: { code: "https://github.com/muhammadali1820/Travel-rag-chatbot", demo: "https://www.linkedin.com/posts/muhammad-ali-software_ai-machinelearning-fastapi-ugcPost-7390322478335660032-YnqM/" },
     detail: {
-      question: "How can an LLM answer domain questions from a specific document set instead of from its general training data?",
-      highlights: [],
+      question: "How can an LLM answer domain questions from a specific document set instead of from its general training data, and show where each answer came from?",
+      highlights: [
+        { value: "FAISS", label: "vector search over local embeddings" },
+        { value: "Gemini", label: "grounded answer generation" },
+        { value: "Citations", label: "sources shown with every answer" },
+      ],
       approach: [
         "Ingestion: extract tourism text, split it into chunks and embed the chunks locally with Sentence Transformers.",
         "Indexing: store embeddings in a FAISS index with a document store mapping.",
         "Query: embed the question, retrieve the top matching chunks and pass them to Gemini as context.",
-        "Serving: FastAPI backend with a /chat endpoint, React + Vite front end that shows retrieved sources, MongoDB for conversation history.",
+        "Serving: FastAPI backend with a /chat endpoint, React + Tailwind CSS front end that shows the retrieved sources, MongoDB for storing queries and responses.",
       ],
-      findings: [],
       limitations: [],
-      tech: ["Python", "FAISS", "Sentence Transformers", "LangChain text splitters", "Google Gemini API", "FastAPI", "MongoDB", "React"],
+      pipeline: ["Tourism documents","Chunking + local embeddings","FAISS vector index","Top-k retrieval","Gemini answer with citations","FastAPI → React UI"],
+      findings: [
+        "Answers are grounded in retrieved chunks and returned with citations, so a user can check each claim against its source.",
+        "Example query: \"What are the travel guidelines for Pakistan?\" retrieves the relevant guideline passages before Gemini writes the answer.",
+      ],
+      tech: ["Python", "FAISS", "Sentence Transformers", "LangChain text splitters", "Google Gemini API", "FastAPI", "MongoDB", "React", "Tailwind CSS"],
     },
   },
 
@@ -342,6 +358,7 @@ const PROJECTS = [
       ],
       findings: [],
       limitations: [],
+      pipeline: ["Product photo","YOLOv8 detection","SAM segmentation","Inpainting (OpenCV / SDXL)","Logo blending","Streamlit app"],
       tech: ["Python", "PyTorch", "Segment Anything", "Stable Diffusion XL", "diffusers", "YOLOv8", "OpenCV", "Streamlit"],
     },
   },
@@ -359,7 +376,7 @@ const PROJECTS = [
     metric: { value: "R² 0.9446", label: "held-out test set · 11.4% MAPE" },
     cover: { type: "metric" },
     tags: ["Regression", "Random Forest", "Feature engineering", "Flask"],
-    links: { code: "https://github.com/muhammadali1820/Used-Car-Price-Prediction" },
+    links: { code: "https://github.com/muhammadali1820/Used-Car-Price-Prediction", demo: "https://www.linkedin.com/posts/muhammad-ali-software_machinelearning-python-ai-ugcPost-7414943197170241537-G0du/" },
     detail: {
       question: "How accurately can listing attributes predict a used car's market price in Pakistan?",
       highlights: [
@@ -388,11 +405,13 @@ const PROJECTS = [
       findings: [
         "Robustness check: 13.7% of test listings repeat a training listing's exact attributes. Scoring only the 1,519 unseen combinations gives R² = 0.9398, so repeated listings do not explain the result.",
         "Age, year and make are the most important features.",
+        "The web app validates inputs and returns current and projected prices in real time.",
       ],
       limitations: [
         "Future prices use a fixed 10% yearly depreciation rule; the model reproduces that rule and is not a validated forecast.",
         "Hyperparameters were set by hand, not tuned with cross-validation.",
       ],
+      pipeline: ["OLX listings (9,179)","Cleaning → 8,799 rows","Feature engineering","Random Forest regressor","Flask REST API + web UI"],
       tech: ["Python", "scikit-learn", "Pandas", "NumPy", "Flask"],
     },
   },
@@ -422,6 +441,7 @@ const PROJECTS = [
       ],
       findings: [],
       limitations: [],
+      pipeline: ["City search","Weather REST API","JSON parsing","Condition icons + stats"],
       tech: ["HTML", "CSS", "JavaScript", "REST API"],
     },
   },
@@ -433,6 +453,7 @@ const EXPERIENCE = [
     org: "Octaloop Technologies",
     place: "Islamabad, Pakistan",
     period: "Sep 2025 – Apr 2026",
+    photo: { src: "assets/img/life/octaloop-at-work.jpg", alt: "Muhammad Ali working at his desk at Octaloop Technologies", caption: "At work, Octaloop Technologies, Islamabad" },
     points: [
       "Worked across computer vision, NLP and LLM applications with PyTorch, TensorFlow, Ultralytics YOLO, Hugging Face, LangChain, FAISS and the Google Gemini API, from data preparation to FastAPI and Streamlit deployment.",
       "Trained a YOLOv8 pothole detector on 2,771 road images; moving to YOLOv8s at 832 px raised validation mAP@50 from 73.9% to 78.3%.",
@@ -489,20 +510,39 @@ const INTERESTS = [
 ];
 
 const ACTIVITIES = {
+  events: [
+    {
+      name: "Code for Cause",
+      org: "NEXT",
+      place: "Nine Tree Hotel, Lahore",
+      date: "10–12 January 2025",
+      text: "A three-day technology workshop where participants learned from industry experts on innovation, digital transformation and technology for meaningful impact, and networked with like-minded professionals. I took part in all sessions and received a certificate of participation.",
+      photos: [
+        { src: "assets/img/events/code-for-cause-certificate.jpg", alt: "Muhammad Ali receiving the Code for Cause participation certificate" },
+        { src: "assets/img/events/code-for-cause-session.jpg", alt: "Muhammad Ali at his laptop during a Code for Cause session" },
+        { src: "assets/img/events/code-for-cause-hall.jpg", alt: "Workshop hall during a Code for Cause talk" },
+        { src: "assets/img/events/code-for-cause-group.jpg", alt: "Code for Cause participants with their certificates" },
+      ],
+    },
+  ],
   conferences: [
-    { name: "International Youth Conference", place: "Karachi", year: "2023" },
+    { name: "Code for Cause technology workshop (NEXT)", place: "Lahore", year: "2025" },
     { name: "Localization of Technology in Pakistan", place: "Islamabad", year: "2024" },
-    { name: "Code for Cause technology camp", place: "Lahore", year: "2024" },
+    { name: "International Youth Conference", place: "Karachi", year: "2023" },
   ],
   service: [
     { name: "Community Relief Coordinator", text: "Led logistics and volunteers for food, medical aid and education support drives." },
     { name: "Student Support Coordinator, Helping Hands Organization (UAJK)", text: "Organized cross-department fundraising for underprivileged students." },
   ],
+  certificates: [
+    { name: "Certified Ethical Hacker (CEH)", issuer: "EC-Council", date: "Issued March 2025", img: "assets/img/certs/ceh-ec-council.jpg", note: "Credential no. ECC3257408691" },
+    { name: "Cyber Security Training (CEH, CHFI): Certificate of Merit", issuer: "Corvit", date: "Dec 2024 – Mar 2025", img: "assets/img/certs/corvit-cyber-security.jpg" },
+    { name: "Artificial General Intelligence: An Introductory Course", issuer: "Udemy", date: "November 2025", img: "assets/img/certs/udemy-agi.jpg" },
+  ],
   certifications: [
     "AI From Basic to Advanced (Udemy)",
     "Machine Learning: Basics to Advanced (Udemy)",
     "Complete ML & Data Science with Python (Udemy)",
-    "Certified Ethical Hacker (CEH), EC-Council",
     "Registered Engineer, Pakistan Engineering Council (PEC)",
   ],
   references: [
@@ -510,6 +550,14 @@ const ACTIVITIES = {
     { name: "Engr. Dr. Daniyal Munir", title: "Assistant Professor, Dept. of Software Engineering, UAJK" },
   ],
 };
+
+const TECH_LOGOS = [
+  ["python", "Python"], ["pytorch", "PyTorch"], ["tensorflow", "TensorFlow"], ["scikitlearn", "scikit-learn"],
+  ["opencv", "OpenCV"], ["huggingface", "Hugging Face"], ["langchain", "LangChain"], ["numpy", "NumPy"],
+  ["pandas", "Pandas"], ["jupyter", "Jupyter"], ["googlecolab", "Google Colab"], ["fastapi", "FastAPI"],
+  ["flask", "Flask"], ["streamlit", "Streamlit"], ["docker", "Docker"], ["mongodb", "MongoDB"],
+  ["react", "React"], ["git", "Git"],
+];
 
 /* Chart data: best QWK per shape (Table 4 of the BOT-2 report). */
 const QWK_DATA = [

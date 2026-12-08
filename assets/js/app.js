@@ -14,6 +14,8 @@
     sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>',
     menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.52.85l10.4-6.5a1 1 0 0 0 0-1.7L9.52 4.65A1 1 0 0 0 8 5.5Z"/></svg>',
+    award: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="6"/><path d="m8.5 14 -1.5 7 5-3 5 3-1.5-7"/></svg>',
     pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
   };
   window.ICONS = ICONS;
@@ -110,12 +112,45 @@
   }
   window.qwkChart = qwkChart;
 
+  /* ---------- Pipeline diagram ---------- */
+  function pipelineHTML(steps, compact) {
+    if (!steps || !steps.length) return "";
+    return `<ol class="pipeline${compact ? " compact" : ""}" aria-label="Pipeline">${steps.map((st, i) =>
+      `<li><span class="step-n">${String(i + 1).padStart(2, "0")}</span><span class="step-t">${esc(st)}</span></li>`).join("")}</ol>`;
+  }
+
+  /* ---------- Lightbox (shared) ---------- */
+  function initLightbox() {
+    const lb = document.createElement("div");
+    lb.className = "lightbox";
+    lb.setAttribute("role", "dialog");
+    lb.setAttribute("aria-modal", "true");
+    lb.innerHTML = "<figure><img alt=''><figcaption></figcaption></figure>";
+    document.body.appendChild(lb);
+    const close = () => lb.classList.remove("open");
+    document.addEventListener("click", (e) => {
+      const t = e.target.closest("[data-zoom]");
+      if (t) {
+        e.preventDefault();
+        const img = lb.querySelector("img");
+        img.src = t.dataset.zoom;
+        img.alt = t.dataset.caption || "";
+        lb.querySelector("figcaption").textContent = t.dataset.caption || "";
+        lb.classList.add("open");
+        return;
+      }
+      if (e.target.closest(".lightbox")) close();
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  }
+
   /* ---------- Link helpers ---------- */
   function projectLinks(p, opts = {}) {
     const out = [];
     const L = p.links || {};
     const cls = opts.btn ? "btn btn-sm" : "";
     if (opts.details) out.push(`<a class="${opts.btn ? "btn btn-sm btn-primary" : "primary"}" href="project.html?p=${p.slug}">Details ${ICONS.right}</a>`);
+    if (L.demo) out.push(`<a class="${opts.btn ? "btn btn-sm btn-demo" : "demo"}" href="${L.demo}" target="_blank" rel="noopener">${ICONS.play} Watch demo</a>`);
     if (L.live) out.push(`<a class="${cls}" href="${L.live}" target="_blank" rel="noopener">${ICONS.live} Live demo</a>`);
     if (L.code) out.push(`<a class="${cls}" href="${L.code}" target="_blank" rel="noopener">${ICONS.github} Code</a>`);
     if (L.report) out.push(`<a class="${cls}" href="${L.report}" target="_blank" rel="noopener">${ICONS.doc} Report (PDF)</a>`);
@@ -150,7 +185,8 @@
     const grid = $("#project-grid");
     const others = PROJECTS.filter((p) => !p.featured);
     grid.innerHTML = others.map((p) => {
-      const cover = `<div class="card-cover"><span class="cat eyebrow">${CATEGORIES[p.categories[0]]}</span><b>${p.metric.value}</b><span>${p.metric.label}</span></div>`;
+      const badge = p.links.demo ? `<span class="badge">${ICONS.play} Video demo</span>` : p.links.live ? `<span class="badge">${ICONS.live} Live</span>` : "";
+      const cover = `<div class="card-cover"><span class="cat eyebrow">${CATEGORIES[p.categories[0]]}</span>${badge}<b>${p.metric.value}</b><span>${p.metric.label}</span></div>`;
       return `
       <article class="card reveal" data-cats="${p.categories.join(" ")}">
         <a href="project.html?p=${p.slug}" aria-label="${esc(p.title)}: details">${cover}</a>
@@ -182,13 +218,14 @@
 
     // experience
     $("#experience-list").innerHTML = EXPERIENCE.map((x) => `
-      <div class="tl-item reveal">
+      <div class="tl-item reveal${x.photo ? " has-photo" : ""}">
         <div class="tl-when">${x.period}</div>
         <div class="tl-what">
           <h3>${x.role}</h3>
           <div class="org">${x.org} · ${x.place}</div>
           <ul>${x.points.map((p) => `<li>${p}</li>`).join("")}</ul>
         </div>
+        ${x.photo ? `<figure class="tl-photo"><a href="${x.photo.src}" data-zoom="${x.photo.src}" data-caption="${esc(x.photo.caption)}"><img src="${x.photo.src}" alt="${esc(x.photo.alt)}" loading="lazy"></a><figcaption>${x.photo.caption}</figcaption></figure>` : ""}
       </div>`).join("");
 
     $("#education-list").innerHTML = EDUCATION.map((x) => `
@@ -209,6 +246,29 @@
     $("#conferences").innerHTML = ACTIVITIES.conferences.map((c) => `<li><div>${c.name}<small>${c.place}</small></div><span>${c.year}</span></li>`).join("");
     $("#service").innerHTML = ACTIVITIES.service.map((c) => `<li><div>${c.name}<small>${c.text}</small></div></li>`).join("");
     $("#certs").innerHTML = ACTIVITIES.certifications.map((c) => `<li><div>${c}</div></li>`).join("");
+
+    $("#cert-cards").innerHTML = ACTIVITIES.certificates.map((c) => `
+      <article class="cert reveal">
+        <a class="cert-img" href="${c.img}" data-zoom="${c.img}" data-caption="${esc(c.name + " · " + c.issuer)}"><img src="${c.img}" alt="${esc(c.name)} certificate" loading="lazy"></a>
+        <div class="cert-body">
+          <span class="eyebrow">${c.issuer}</span>
+          <h3>${c.name}</h3>
+          <p>${c.date}${c.note ? ` · ${c.note}` : ""}</p>
+        </div>
+      </article>`).join("");
+
+    $("#events").innerHTML = ACTIVITIES.events.map((ev) => `
+      <article class="event reveal">
+        <div class="event-photos">${ev.photos.map((ph, i) => `<a class="ph ph-${i}" href="${ph.src}" data-zoom="${ph.src}" data-caption="${esc(ph.alt)}"><img src="${ph.src}" alt="${esc(ph.alt)}" loading="lazy"></a>`).join("")}</div>
+        <div class="event-body">
+          <span class="eyebrow">${ev.date} · ${ev.place}</span>
+          <h3>${ev.name}</h3>
+          <p class="org">Organised by ${ev.org}</p>
+          <p>${ev.text}</p>
+        </div>
+      </article>`).join("");
+
+    $("#tech-logos").innerHTML = TECH_LOGOS.map(([f, n]) => `<li title="${n}"><img src="assets/img/tech/${f}.svg" alt="" width="26" height="26" loading="lazy"><span>${n}</span></li>`).join("");
     $("#references").innerHTML = ACTIVITIES.references.map((r) => `<li><div>${r.name}<small>${r.title}</small></div></li>`).join("");
   }
 
@@ -229,7 +289,9 @@
     const sections = [];
     const add = (id, title, html) => { if (html) sections.push({ id, title, html }); };
 
-    add("question", "Research question", d.question ? `<p>${d.question}</p>` : "");
+    add("question", p.categories.includes("research") ? "Research question" : "Problem", d.question ? `<p>${d.question}</p>` : "");
+    if (p.links.demo) add("demo", "Demo video", `<a class="demo-callout" href="${p.links.demo}" target="_blank" rel="noopener"><span class="play">${ICONS.play}</span><span><b>Watch the demo on LinkedIn</b><small>A screen recording of the working application, posted on my LinkedIn profile.</small></span>${ICONS.arrow}</a>`);
+    add("pipeline", "Pipeline", pipelineHTML(d.pipeline));
     add("approach", "Approach", d.approach && d.approach.length ? `<ul>${d.approach.map((a) => `<li>${a}</li>`).join("")}</ul>` : "");
 
     let res = "";
@@ -242,9 +304,9 @@
         <caption>${r.caption}</caption></table></div>`;
     }
     add("results", "Results", res);
-    add("findings", "Key findings", d.findings && d.findings.length ? `<ul>${d.findings.map((f) => `<li>${f}</li>`).join("")}</ul>` : "");
+    add("findings", p.categories.includes("research") ? "Key findings" : "Highlights", d.findings && d.findings.length ? `<ul>${d.findings.map((f) => `<li>${f}</li>`).join("")}</ul>` : "");
     add("figures", "Figures", d.figures && d.figures.length
-      ? `<div class="figures">${d.figures.map((f, i) => `<figure class="${i === 0 ? "wide" : ""}"><div class="fig-img"><img src="${f.src}" alt="${esc(f.caption)}" loading="lazy"></div><figcaption>${f.caption}</figcaption></figure>`).join("")}</div>`
+      ? `<div class="figures">${d.figures.map((f, i) => `<figure class="${i === 0 ? "wide" : ""}"><div class="fig-img" data-zoom="${f.src}" data-caption="${esc(f.caption)}"><img src="${f.src}" alt="${esc(f.caption)}" loading="lazy"></div><figcaption>${f.caption}</figcaption></figure>`).join("")}</div>`
       : "");
     add("limitations", "Limitations", d.limitations && d.limitations.length ? `<ul>${d.limitations.map((f) => `<li>${f}</li>`).join("")}</ul>` : "");
     add("future", "Future work", d.future && d.future.length ? `<ul>${d.future.map((f) => `<li>${f}</li>`).join("")}</ul>` : "");
@@ -278,20 +340,6 @@
         </div>
       </div>`;
 
-    // lightbox
-    const lb = document.createElement("div");
-    lb.className = "lightbox";
-    lb.innerHTML = "<img alt=''>";
-    document.body.appendChild(lb);
-    main.addEventListener("click", (e) => {
-      const img = e.target.closest(".fig-img img");
-      if (!img) return;
-      lb.querySelector("img").src = img.src;
-      lb.querySelector("img").alt = img.alt;
-      lb.classList.add("open");
-    });
-    lb.addEventListener("click", () => lb.classList.remove("open"));
-    document.addEventListener("keydown", (e) => { if (e.key === "Escape") lb.classList.remove("open"); });
   }
 
   /* ---------- Boot ---------- */
@@ -302,6 +350,7 @@
     document.querySelectorAll("[data-year]").forEach((el) => { el.textContent = new Date().getFullYear(); });
     if (document.body.dataset.page === "home") renderHome();
     if (document.body.dataset.page === "project") renderProject();
+    initLightbox();
     initReveal();
   });
 })();
