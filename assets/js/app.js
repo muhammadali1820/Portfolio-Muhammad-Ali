@@ -306,7 +306,7 @@
     add("results", "Results", res);
     add("findings", p.categories.includes("research") ? "Key findings" : "Highlights", d.findings && d.findings.length ? `<ul>${d.findings.map((f) => `<li>${f}</li>`).join("")}</ul>` : "");
     add("figures", "Figures", d.figures && d.figures.length
-      ? `<div class="figures">${d.figures.map((f, i) => `<figure class="${i === 0 ? "wide" : ""}"><div class="fig-img" data-zoom="${f.src}" data-caption="${esc(f.caption)}"><img src="${f.src}" alt="${esc(f.caption)}" loading="lazy"></div><figcaption>${f.caption}</figcaption></figure>`).join("")}</div>`
+      ? `<div class="figures">${d.figures.map((f, i) => `<figure class="${i === 0 || f.wide ? "wide" : ""}"><div class="fig-img" data-zoom="${f.src}" data-caption="${esc(f.caption)}"><img src="${f.src}" alt="${esc(f.caption)}" loading="lazy"></div><figcaption>${f.caption}</figcaption></figure>`).join("")}</div>`
       : "");
     add("limitations", "Limitations", d.limitations && d.limitations.length ? `<ul>${d.limitations.map((f) => `<li>${f}</li>`).join("")}</ul>` : "");
     add("future", "Future work", d.future && d.future.length ? `<ul>${d.future.map((f) => `<li>${f}</li>`).join("")}</ul>` : "");
